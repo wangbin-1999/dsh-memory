@@ -1,5 +1,5 @@
 # 插入本插件自身；它会在 apply() 里通过 ctx.mcpManager 注册 mem0 这个 MCP 服务。
 # 所有可调项都在插件设置页，无需改这个文件。
 - insert:
-    - id: mem0-memory
-      name: '@local/mem0-memory'
+    - id: dsh-memory
+      name: 'dsh-memory'

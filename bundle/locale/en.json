@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Mem0 memory",
+    "title": "dsh-memory",
     "description": "Connects the local Mem0 store as six MCP tools (search, add, update, delete, export) and ships a settings page.",
     "detail": "docs/DETAIL.md"
   }

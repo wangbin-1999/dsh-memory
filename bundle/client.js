@@ -6,7 +6,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: '@local/mem0-memory',
+  id: 'dsh-memory',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -166,7 +166,7 @@ window.__ModuleLoader__.load({
           function settle(h) {
             if (!alive) return
             if (!h) {
-              setErr('没有找到 mem0-memory 配置条目（插件可能未启用）')
+              setErr('没有找到 dsh-memory 配置条目（插件可能未启用）')
               return
             }
             setHandle(h)
@@ -180,7 +180,7 @@ window.__ModuleLoader__.load({
               setErr('当前页面没有可用的配置服务')
               return undefined
             }
-            const got = configForms.get('mem0-memory')
+            const got = configForms.get('dsh-memory')
             if (got && typeof got.then === 'function') {
               got.then(settle).catch((e) => setErr(String((e && e.message) || e)))
             } else {
@@ -214,7 +214,7 @@ window.__ModuleLoader__.load({
           ctx.slots.register(
             {
               name: 'plugins.row.config',
-              key: '@local/mem0-memory#mem0-memory',
+              key: 'dsh-memory#dsh-memory',
             },
             Mem0Config,
           ),
@@ -235,8 +235,8 @@ window.__ModuleLoader__.load({
             ctx.slots.register(
               {
                 name: 'settings.section',
-                id: 'mem0-memory',
-                label: 'Mem0 记忆',
+                id: 'dsh-memory',
+                label: 'dsh-memory',
                 order: 60,
               },
               makeSection(getConfigForms),

@@ -1,9 +1,9 @@
 {
-  "name": "@local/mem0-memory",
+  "name": "dsh-memory",
   "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "Mem0 长期记忆库的 DSH 插件：带配置页，可改目录、模型与密钥",
+  "description": "dsh-memory：Mem0 长期记忆库的 DSH 插件，带配置页，可改目录、模型与密钥",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

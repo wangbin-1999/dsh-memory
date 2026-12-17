@@ -1,4 +1,4 @@
-# Mem0 for DeepSeek Harness
+# dsh-memory for DeepSeek Harness
 
 把 [Mem0](https://github.com/mem0ai/mem0) 的本地长期记忆库接进 **DeepSeek Harness**（以及任何支持 MCP 的客户端），做成一个可以整包拷走、随时迁移的自托管记忆层。
 

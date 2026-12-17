@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 /** Cordis 插件名（用于诊断）。 */
-export const name = 'mem0-memory'
+export const name = 'dsh-memory'
 
 /** 需要 mcp-manager 托管 MCP 服务，tools 用来注册诊断/安装工具。 */
 export const inject = ['mcpManager', 'tools']
