@@ -223,6 +223,24 @@ export function apply(ctx, config) {
         },
         async execute(args) {
           const action = String(args.action || 'check').toLowerCase()
+          const remoteUrl = String(val(config.remoteUrl, '')).trim()
+
+          // 远程模式：后端在服务器上，本地目录检查不适用
+          if (remoteUrl) {
+            const hasToken = Boolean(val(config.remoteToken, ''))
+            if (action === 'check') {
+              return {
+                text: [
+                  'Mem0 运行在远程模式（后端在服务器上）。',
+                  `MCP 地址：${remoteUrl}`,
+                  `${hasToken ? '✅' : '❌'} Bearer Token：${hasToken ? '已配置' : '未配置'}`,
+                  '本地目录、虚拟环境无需安装或检查；自检请在服务器上运行 verify.py。',
+                ].join('\n'),
+              }
+            }
+            return { text: `当前是远程模式（${remoteUrl}），本地安装动作（venv/deps/verify）不适用。` }
+          }
+
           const current = home()
           const info = inspect(current)
 
