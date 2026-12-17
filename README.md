@@ -33,7 +33,7 @@ DSH / Codex / Claude Code
 ## 目录
 
 ```
-mem0-dsh-kit/
+dsh-memory/
 ├── install.ps1              # 一键部署脚本
 ├── app/                     # 后端与 MCP 服务
 │   ├── config.py            # 唯一配置入口（模型、路径、userId、指令前缀）
