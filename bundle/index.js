@@ -51,6 +51,12 @@ export const Config = z.object({
   embedDims: z.number().description('向量维度，必须与 embedModel 一致').default(1024).volatile(),
   deepseekKey: secretField('DeepSeek API Key（写入时抽取用）'),
   siliconflowKey: secretField('Embedding 服务的 API Key'),
+  remoteUrl: z
+    .string()
+    .description('远程 MCP 地址（streamable-http，如 http://47.101.158.166:8770/mcp）；留空则用本地 stdio')
+    .default('')
+    .volatile(),
+  remoteToken: secretField('远程服务的 Bearer Token'),
 })
 
 function val(field, fallback) {
@@ -286,8 +292,23 @@ export function apply(ctx, config) {
     console.warn('[mem0] mem0_setup 注册失败：', error && error.message)
   }
 
-  // ---- 环境就绪才挂 MCP ----
+  // ---- 配置了远程地址就直连远程，否则本地就绪才挂 stdio ----
   ctx.effect(() => {
+    const remoteUrl = String(val(config.remoteUrl, '')).trim()
+    if (remoteUrl) {
+      const token = String(val(config.remoteToken, ''))
+      const dispose = ctx.mcpManager.register('mem0', {
+        transport: 'streamable-http',
+        url: remoteUrl,
+        ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+        toolCallTimeoutMs: 120_000,
+        startupTimeoutMs: 30_000,
+      })
+      return () => {
+        if (typeof dispose === 'function') dispose()
+      }
+    }
+
     const current = home()
     const info = inspect(current)
     if (!info.venvReady || !info.appReady) {
@@ -316,5 +337,5 @@ export function apply(ctx, config) {
     return () => {
       if (typeof dispose === 'function') dispose()
     }
-  }, 'mem0: register the MCP server when the backend is ready')
+  }, 'mem0: register the MCP server (remote when remoteUrl set, else local stdio)')
 }

@@ -150,6 +150,8 @@ pnpm add "@deepseek-ai/schemastery@~3.19.0"
 | `embedDims` | `1024` | 向量维度，必须与 embedModel 一致 |
 | `deepseekKey` | 空 | 留空则回落到 `secrets.json` / 环境变量 |
 | `siliconflowKey` | 空 | 同上 |
+| `remoteUrl` | 空 | 填了就走远程 streamable-http（如 `http://IP:8770/mcp`）；留空用本地 stdio |
+| `remoteToken` | 空 | 远程服务的 Bearer Token（`MEM0_HTTP_TOKEN`） |
 
 这些值会作为环境变量传给 `mem0_mcp.py`，所以密钥填在表单里就不用再维护 `secrets.json`。
 
@@ -169,6 +171,59 @@ pnpm add "@deepseek-ai/schemastery@~3.19.0"
 | `mem0_setup(action="check")` | 原生工具（纯 Node）：自检环境，环境没装好时也能用 |
 
 插件启动时会检查虚拟环境与服务脚本：**缺任一项就不注册 MCP 服务**，只保留 `mem0_setup` 用来诊断——避免出现一堆调用即失败的假工具。
+
+## 远程部署（streamable HTTP）
+
+服务器上把 `mem0_mcp.py` 以 HTTP 模式运行，本机插件和 Codex 直接连远程地址。
+
+环境变量（放在 `/opt/mem0/mcp.env`，`chmod 600`）：
+
+```
+MEM0_HOME=/opt/mem0
+MEM0_TRANSPORT=http
+MEM0_HTTP_HOST=0.0.0.0
+MEM0_HTTP_PORT=8770
+MEM0_HTTP_TOKEN=<随机 64 位十六进制>
+MEM0_HTTP_PATH=/mcp
+MEM0_ALLOWED_HOSTS=<公网IP>:8770,127.0.0.1:8770,localhost:8770
+MEM0_USER_ID=owner
+```
+
+systemd 单元（`/etc/systemd/system/mem0-mcp.service`）：
+
+```ini
+[Unit]
+Description=Mem0 MCP server (streamable HTTP)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+EnvironmentFile=/opt/mem0/mcp.env
+ExecStart=/opt/mem0/.venv/bin/python /opt/mem0/app/mem0_mcp.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+systemctl daemon-reload && systemctl enable --now mem0-mcp
+```
+
+阿里云安全组添加入方向规则：TCP 8770，来源 0.0.0.0/0（有 Bearer Token 鉴权）。
+注意 MCP 默认的 DNS rebinding 保护只放行 localhost，**远程访问必须把公网 IP:端口 加进 `MEM0_ALLOWED_HOSTS`**，否则会返回 421 Invalid Host header。
+
+客户端配置（DSH 插件配置页填 `remoteUrl` 与 `remoteToken`；Codex）：
+
+```toml
+[mcp_servers.mem0]
+url = "http://<IP>:8770/mcp"
+http_headers = { Authorization = "Bearer <TOKEN>" }
+startup_timeout_sec = 60
+```
 
 ## 接入其他客户端
 

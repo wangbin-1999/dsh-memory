@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import sys
 
 if hasattr(sys.stderr, "reconfigure"):
@@ -130,8 +131,75 @@ def build_server():
     return server
 
 
+def _run_http(server) -> None:
+    """以 streamable-http 方式常驻（给远程客户端用）。
+
+    环境变量：
+        MEM0_HTTP_HOST   监听地址，默认 127.0.0.1
+        MEM0_HTTP_PORT   端口，默认 8770
+        MEM0_HTTP_TOKEN  Bearer 鉴权令牌；绑非回环地址时必须设置
+        MEM0_HTTP_PATH   路径，默认 /mcp
+    """
+    import uvicorn
+
+    host = os.environ.get("MEM0_HTTP_HOST", "127.0.0.1")
+    port = int(os.environ.get("MEM0_HTTP_PORT", "8770"))
+    token = os.environ.get("MEM0_HTTP_TOKEN", "")
+    path = os.environ.get("MEM0_HTTP_PATH", "/mcp")
+
+    if host != "127.0.0.1" and not token:
+        print("拒绝启动：绑定非回环地址时必须设置 MEM0_HTTP_TOKEN", file=sys.stderr)
+        raise SystemExit(2)
+
+    class BearerAuth:
+        def __init__(self, app):
+            self.app = app
+
+        async def __call__(self, scope, receive, send):
+            if scope["type"] == "http":
+                headers = dict(scope.get("headers") or [])
+                auth = headers.get(b"authorization", b"").decode("latin1")
+                if auth != f"Bearer {token}":
+                    from starlette.responses import JSONResponse
+
+                    resp = JSONResponse({"error": "unauthorized"}, status_code=401)
+                    await resp(scope, receive, send)
+                    return
+            await self.app(scope, receive, send)
+
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    # DNS rebinding protection：默认只放行本机 Host，跨机访问需要在 MEM0_ALLOWED_HOSTS 里列出来
+    allowed = [h.strip() for h in os.environ.get("MEM0_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    if not allowed:
+        allowed = [f"127.0.0.1:{port}", f"localhost:{port}"]
+        if host not in ("127.0.0.1", "localhost", "0.0.0.0"):
+            allowed.append(f"{host}:{port}")
+
+    security = TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=allowed,
+        allowed_origins=[],
+    )
+
+    app = server.streamable_http_app(
+        streamable_http_path=path,
+        stateless_http=True,
+        transport_security=security,
+    )
+    app.add_middleware(BearerAuth)
+
+    print(f"mem0 MCP streamable-http on http://{host}:{port}{path}", file=sys.stderr)
+    uvicorn.run(app, host=host, port=port, log_level="info")
+
+
 def main() -> None:
-    build_server().run()
+    transport = os.environ.get("MEM0_TRANSPORT", "stdio").lower()
+    server = build_server()
+    if transport in ("http", "streamable-http", "streamable_http"):
+        _run_http(server)
+    else:
+        server.run()
 
 
 if __name__ == "__main__":

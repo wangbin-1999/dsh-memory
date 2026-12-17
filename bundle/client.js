@@ -20,6 +20,8 @@ window.__ModuleLoader__.load({
       { key: 'embedDims', label: '向量维度', hint: '必须与向量模型一致', placeholder: '1024', numeric: true },
       { key: 'deepseekKey', label: 'DeepSeek Key', hint: '留空则回落到 secrets.json / 环境变量', placeholder: 'sk-...', secret: true },
       { key: 'siliconflowKey', label: 'Embedding Key', hint: '留空则回落到 secrets.json / 环境变量', placeholder: 'sk-...', secret: true },
+      { key: 'remoteUrl', label: '远程 MCP 地址', hint: '填了就走 streamable-http（如 http://IP:8770/mcp）；留空用本地 stdio', placeholder: 'http://IP:8770/mcp' },
+      { key: 'remoteToken', label: '远程 Bearer Token', hint: '远程服务的鉴权令牌（MEM0_HTTP_TOKEN）', placeholder: '', secret: true },
     ]
 
     /** 从 form.state 里取一个字段的当前值；兼容裸值与 {value} 两种形态。 */
