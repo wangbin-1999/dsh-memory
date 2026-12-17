@@ -45,6 +45,28 @@ def _uid(user_id: str) -> str:
     return (user_id or "").strip() or config.USER_ID
 
 
+def _export_jsonl(m, user_id: str = "") -> int:
+    """把当前账号的全部记忆写回 export/memories.jsonl（先写临时文件再原子替换）。"""
+    rows = _quiet(m.get_all, filters={"user_id": _uid(user_id)}, top_k=100000)
+    items = rows.get("results", []) if isinstance(rows, dict) else rows
+    path = config.EXPORT_DIR / "memories.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".jsonl.tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        for it in items:
+            f.write(json.dumps(it, ensure_ascii=False, default=str) + "\n")
+    tmp.replace(path)
+    return len(items)
+
+
+def _autosync_export(m, user_id: str = "") -> None:
+    """写操作后自动刷新 jsonl 快照；失败只记日志，不影响主结果。"""
+    try:
+        _export_jsonl(m, user_id)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[mem0] auto export failed: {exc}", file=sys.stderr)
+
+
 def build_server():
     try:  # mcp 2.x
         from mcp.server.mcpserver import MCPServer as _Server
@@ -79,6 +101,7 @@ def build_server():
         """
         m = _memory_instance()
         res = _quiet(m.add, text, user_id=_uid(user_id))
+        _autosync_export(m, user_id)
         return json.dumps(res, ensure_ascii=False, default=str)
 
     @server.tool()
@@ -98,6 +121,7 @@ def build_server():
         """
         m = _memory_instance()
         res = _quiet(m.update, memory_id, text=text)
+        _autosync_export(m)
         return json.dumps(res, ensure_ascii=False, default=str)
 
     @server.tool()
@@ -109,6 +133,7 @@ def build_server():
         """
         m = _memory_instance()
         res = _quiet(m.delete, memory_id)
+        _autosync_export(m)
         return json.dumps(res, ensure_ascii=False, default=str)
 
     @server.tool()
@@ -119,14 +144,8 @@ def build_server():
         machine or rebuilding the vector index with a different embedding model.
         """
         m = _memory_instance()
-        rows = _quiet(m.get_all, filters={"user_id": _uid(user_id)}, top_k=100000)
-        items = rows.get("results", []) if isinstance(rows, dict) else rows
-        path = config.EXPORT_DIR / "memories.jsonl"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w", encoding="utf-8") as f:
-            for it in items:
-                f.write(json.dumps(it, ensure_ascii=False, default=str) + "\n")
-        return json.dumps({"exported": len(items), "path": str(path)}, ensure_ascii=False)
+        n = _export_jsonl(m, user_id)
+        return json.dumps({"exported": n, "path": str(config.EXPORT_DIR / "memories.jsonl")}, ensure_ascii=False)
 
     return server
 
