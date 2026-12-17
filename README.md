@@ -170,6 +170,9 @@ pnpm add "@deepseek-ai/schemastery@~3.19.0"
 | `export_memories()` | 导出 `memories.jsonl`（写操作后也会自动刷新，无需手调） |
 | `mem0_setup(action="check")` | 原生工具（纯 Node）：自检环境，环境没装好时也能用 |
 
+> 排序：`export/memories.jsonl` 按 `created_at` 升序（旧→新），`list_memories` 按 `created_at` 降序（最新在前）。
+> Mem0 的 `get_all` 本身不排序，底层返回的是 Qdrant scroll 的原始顺序（实际为 UUID 升序），不能当成时间序用。
+
 插件启动时会检查虚拟环境与服务脚本：**缺任一项就不注册 MCP 服务**，只保留 `mem0_setup` 用来诊断——避免出现一堆调用即失败的假工具。
 
 ## 远程部署（streamable HTTP）

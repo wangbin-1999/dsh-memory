@@ -49,6 +49,8 @@ def _export_jsonl(m, user_id: str = "") -> int:
     """把当前账号的全部记忆写回 export/memories.jsonl（先写临时文件再原子替换）。"""
     rows = _quiet(m.get_all, filters={"user_id": _uid(user_id)}, top_k=100000)
     items = rows.get("results", []) if isinstance(rows, dict) else rows
+    # get_all 返回的是 Qdrant scroll 的原始顺序（按 UUID 排），这里按创建时间从旧到新排
+    items = sorted(items, key=lambda it: (str(it.get("created_at") or ""), str(it.get("id") or "")))
     path = config.EXPORT_DIR / "memories.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".jsonl.tmp")
@@ -108,8 +110,10 @@ def build_server():
     def list_memories(limit: int = 20, user_id: str = "") -> str:
         """List the most recent memories for the user."""
         m = _memory_instance()
-        res = _quiet(m.get_all, filters={"user_id": _uid(user_id)}, top_k=limit)
-        return json.dumps(res, ensure_ascii=False, default=str)
+        res = _quiet(m.get_all, filters={"user_id": _uid(user_id)}, top_k=100000)
+        items = res.get("results", []) if isinstance(res, dict) else res
+        items = sorted(items, key=lambda it: str(it.get("created_at") or ""), reverse=True)[: max(1, limit)]
+        return json.dumps({"results": items}, ensure_ascii=False, default=str)
 
     @server.tool()
     def update_memory(memory_id: str, text: str) -> str:

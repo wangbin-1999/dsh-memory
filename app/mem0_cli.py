@@ -69,7 +69,7 @@ def _all_items(memory, user_id: str) -> list:
 
 def cmd_export(args) -> None:
     m = config.build_memory()
-    items = _all_items(m, _uid(args))
+    items = sorted(_all_items(m, _uid(args)), key=lambda it: (str(it.get("created_at") or ""), str(it.get("id") or "")))
     config.EXPORT_DIR.mkdir(parents=True, exist_ok=True)
     path = Path(args.out) if args.out else (config.EXPORT_DIR / "memories.jsonl")
     with path.open("w", encoding="utf-8") as f:
